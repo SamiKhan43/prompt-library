@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Library — Your prompt collection</title>
+<meta name="theme-color" content="#0d0f0e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Dark brown with an orange accent (the default look). Light-mode devices get a light version of the same palette. */
+:root {
+  --bg: #f6f7fb; --side: #ffffff; --top: #ffffff; --surface: #ffffff;
+  --ink: #161927; --muted: #74798a; --rule: #e7e8ef;
+  --accent: #5b61d6; --on-accent: #ffffff; --hi: #5b61d6; --tint: #eef0ff;
+  --tl: 46%; --tb: 88%; --tt: 30%;
+  --sans: "Geist", "Helvetica Neue", Helvetica, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 0.9375rem/1.5 var(--sans); }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+svg.i { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hint { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--muted); }
+.mono { font-family: var(--mono); }
+
+button, select { font: 400 0.8125rem var(--sans); color: var(--ink); }
+button { display: inline-flex; align-items: center; gap: 0.45rem; background: none; border: 1px solid transparent; border-radius: 8px; padding: 0.35rem 0.6rem; cursor: pointer; transition: background-color 120ms, border-color 120ms, color 120ms; }
+button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+button.primary { background: var(--accent); color: var(--on-accent); padding: 0.6rem 1.1rem; font-weight: 500; }
+button.primary:hover { background: var(--accent); filter: brightness(1.12); }
+button.link { padding: 0; color: var(--hi); text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover { background: none; }
+
+/* Sidebar */
+.app { display: grid; grid-template-columns: 14.8rem minmax(0, 1fr); min-height: 100vh; }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.15rem; padding: 1.5rem 0.85rem 0; background: var(--side); border-right: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.6rem; font-size: 1.55rem; }
+.brand svg { width: 1.6rem; height: 1.6rem; color: var(--hi); }
+.bdot { display: inline-block; flex: none; width: 0.35rem; height: 0.35rem; border-radius: 50%; background: var(--hi); }
+.brand .bdot { align-self: flex-end; margin: 0 0 0.45rem -0.2rem; }
+.tagline { margin: 0.1rem 0 1.4rem 3.1rem; font-size: 0.72rem; color: var(--muted); }
+.label { margin: 1.1rem 0.6rem 0.4rem; font: 400 0.65rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.nav { width: 100%; justify-content: flex-start; padding: 0.6rem 0.65rem; color: var(--muted); font-size: 0.9rem; }
+.nav .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.n { font: 400 0.7rem var(--mono); color: var(--muted); }
+.nav[aria-current="true"] { background: var(--tint); color: var(--hi); }
+.nav[aria-current="true"] .n { color: var(--hi); }
+.dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: hsl(var(--h) 65% var(--tl)); margin: 0 0.2rem; }
+#collections { display: flex; flex-direction: column; gap: 0.1rem; }
+.sfoot { margin: auto -0.85rem 0; padding: 0.9rem 1.5rem 1.1rem; border-top: 1px solid var(--rule); display: grid; gap: 0.7rem; font-size: 0.8rem; }
+.saved { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
+.who { display: flex; align-items: center; gap: 0.6rem; }
+.av { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--tint); color: var(--hi); font-size: 0.75rem; }
+
+/* Top bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; min-height: 4.9rem; padding: 0.7rem 2.9rem; background: var(--top); border-bottom: 1px solid var(--rule); }
+.crumb { flex: 1; display: flex; align-items: center; gap: 0.6rem; color: var(--muted); font-size: 0.85rem; }
+.crumb b { color: var(--ink); font-weight: 400; }
+.top > button { color: var(--muted); font-size: 0.85rem; }
+.top > button:hover { color: var(--ink); }
+button.status { font: 400 0.75rem var(--mono); }
+button.status[data-s="failed"] { color: var(--hi); text-decoration: underline; }
+.theme-toggle {
+  min-height: 2rem;
+  border-color: #e8e9ef;
+  border-radius: 999px;
+  padding: .3rem .65rem;
+  background: #fafafe;
+  color: #686d7c;
+  font-size: .78rem;
+}
+.theme-toggle:hover { background: #f1f2f8; }
+
+/* Main */
+main { padding: 2.2rem 2.9rem 4rem; max-width: 76rem; }
+.titlebar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.6rem; }
+h1 { margin: 0; font: 400 2.1rem/1.2 var(--sans); letter-spacing: -0.015em; }
+.sub { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.find, .sortw { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.85rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; color: var(--muted); }
+.find { flex: 1 1 16rem; }
+.find:focus-within { border-color: var(--hi); }
+input, textarea { width: 100%; font: 400 1rem/1.4 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.5rem 0.65rem; }
+.find input { border: 0; background: none; outline: none; padding: 0.7rem 0; flex: 1; font-size: 0.9rem; }
+textarea { font-family: var(--mono); font-size: 0.85rem; resize: vertical; }
+kbd { font: 400 0.7rem var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 0.1rem 0.4rem; }
+.sortw select { appearance: none; background: none; border: 0; color: var(--ink); padding: 0.7rem 0; font-size: 0.85rem; }
+.sortw select option { background: var(--surface); }
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.seg button { padding: 0.4rem 0.55rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--side); color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.1rem 0 0.4rem; }
+.chip { font-size: 0.78rem; padding: 0.3rem 0.7rem; border-color: var(--rule); border-radius: 6px; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip[aria-pressed="true"] .n { color: inherit; }
+#note { min-height: 1.25rem; margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+#note.err { color: var(--hi); }
+
+/* Cards */
+.sec { display: flex; justify-content: space-between; align-items: center; margin: 1.4rem 0 0.8rem; font-size: 0.78rem; color: var(--muted); }
+.sec .sl { display: flex; align-items: center; gap: 0.5rem; }
+.sec span:last-child { font: 400 0.68rem var(--mono); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 21rem)); gap: 1.1rem; align-items: start; }
+.cards.list { grid-template-columns: 1fr; }
+.card { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.3rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.ch { display: flex; align-items: center; gap: 0.3rem; }
+.ch .sp { flex: 1; }
+.tile { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 9px; background: var(--side); color: var(--muted); }
+.tile[style] { background: hsl(var(--h) 38% var(--tb)); color: hsl(var(--h) 60% var(--tt)); }
+.ib { padding: 0.35rem; color: var(--muted); list-style: none; cursor: pointer; border-radius: 8px; display: inline-flex; }
+.ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ib[aria-pressed="true"] { color: var(--hi); }
+.ib[aria-pressed="true"] svg { fill: currentColor; }
+summary::-webkit-details-marker { display: none; }
+.menu { position: relative; }
+.pop { position: absolute; right: 0; top: 100%; z-index: 5; min-width: 7rem; padding: 0.25rem; display: grid; background: var(--side); border: 1px solid var(--rule); border-radius: 8px; }
+.pop button { justify-content: flex-start; }
+.card h2 { margin: 0; font: 500 1.05rem/1.35 var(--sans); overflow-wrap: anywhere; }
+.text { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.more { margin-top: -0.4rem; }
+.more button { font-size: 0.78rem; }
+.notes { margin: 0; font-size: 0.8125rem; color: var(--muted); font-style: italic; white-space: pre-wrap; }
+.ctags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ctag { font: 400 0.7rem var(--mono); padding: 0.15rem 0.5rem; border-radius: 4px; background: hsl(var(--h) 38% var(--tb)); color: hsl(var(--h) 60% var(--tt)); }
+.cf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
+.date { font: 400 0.72rem var(--mono); color: var(--muted); }
+.cf button { font-size: 0.78rem; padding: 0.2rem 0.45rem; color: var(--muted); }
+.cf button:hover { color: var(--ink); }
+.cf .danger { color: var(--hi); }
+.ask { font-size: 0.8rem; color: var(--hi); }
+.empty { padding: 3rem 1rem; text-align: center; color: var(--muted); font: 400 0.85rem var(--mono); }
+
+/* Dialogs */
+dialog { width: calc(100% - 2rem); max-width: 34rem; padding: 1.3rem; color: var(--ink); background: var(--side); border: 1px solid var(--rule); border-radius: 12px; }
+dialog::backdrop { background: rgba(10, 6, 0, 0.6); }
+dialog h2 { margin: 0 0 0.6rem; font: 500 1.25rem var(--sans); }
+label { display: block; margin: 0.7rem 0 0.2rem; font-weight: 500; font-size: 0.8125rem; }
+.find label, .sortw label { margin: 0; }
+.dlg-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+.dlg-acts button:not(.primary) { border-color: var(--rule); }
+
+@media (max-width: 52rem) {
+  .app { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .top { padding: 0.6rem 1rem; min-height: 0; }
+  main { padding: 1.25rem 1rem 3rem; }
+  h1 { font-size: 1.6rem; }
+  button { min-height: 2.25rem; }
+  button.link { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Refined production interface */
+:root {
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(22, 25, 39, .04), 0 8px 24px rgba(22, 25, 39, .04);
+  --shadow-hover: 0 12px 32px rgba(22, 25, 39, .09);
+}
+
+body {
+  background:
+    radial-gradient(circle at 85% 0%, rgba(91, 97, 214, .035), transparent 22rem),
+    var(--bg);
+  letter-spacing: -.005em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { grid-template-columns: 15.5rem minmax(0, 1fr); }
+.app > div { min-width: 0; }
+.side {
+  padding: 1.35rem .75rem 0;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(16px);
+}
+.brand { height: 2.75rem; padding: 0 .65rem; font-size: 1.25rem; font-weight: 650; letter-spacing: -.04em; }
+.brand svg { width: 1.35rem; height: 1.35rem; }
+.bdot { width: .28rem; height: .28rem; }
+.tagline { margin: .05rem 0 1.25rem 2.95rem; color: #9296a3; }
+.label { margin: 1.15rem .65rem .45rem; color: #a0a3af; letter-spacing: .1em; }
+.nav { min-height: 2.55rem; margin: 1px 0; border-radius: 8px; color: #666c7d; }
+.nav:hover { background: #f6f7fa; color: var(--ink); }
+.nav[aria-current="true"] { background: #eef0ff; color: #5359c7; font-weight: 550; }
+.nav[aria-current="true"] .n { color: #5359c7; background: rgba(91,97,214,.09); }
+.n { min-width: 1.4rem; text-align: center; border-radius: 999px; padding: .05rem .35rem; }
+.dot { width: .42rem; height: .42rem; }
+.sfoot { margin: auto -.75rem 0; padding: .9rem 1.35rem 1.15rem; background: rgba(248,249,252,.8); color: #777c8d; }
+
+.top {
+  position: relative;
+  z-index: 20;
+  min-height: 4.25rem;
+  padding: .65rem 2.25rem;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(16px);
+}
+.crumb { font-size: .82rem; }
+.top > button { color: #6d7282; }
+button.status {
+  min-height: 1.8rem;
+  border: 1px solid #e8e9ef;
+  border-radius: 999px;
+  padding: .28rem .62rem;
+  background: #fafafe;
+  color: #686d7c;
+  font-size: .68rem;
+}
+button.status::before {
+  content: "";
+  width: .38rem;
+  height: .38rem;
+  border-radius: 50%;
+  background: #9ba0ae;
+}
+button.status[data-s="synced"]::before { background: #42a66b; }
+button.status[data-s="failed"]::before { background: #dd6a67; }
+
+main { max-width: 88rem; margin: 0 auto; padding: 2rem 2.25rem 4rem; }
+.titlebar { align-items: center; margin-bottom: 1.35rem; }
+h1 { font-size: 2rem; font-weight: 650; letter-spacing: -.045em; }
+.sub { margin-top: .25rem; color: #9296a3; }
+button.primary {
+  min-height: 2.65rem;
+  border: 0;
+  border-radius: 9px;
+  padding: .65rem 1rem;
+  background: #5b61d6;
+  box-shadow: 0 5px 14px rgba(91,97,214,.18);
+  font-weight: 600;
+}
+button.primary:hover { background: #5056c5; filter: none; box-shadow: 0 7px 18px rgba(91,97,214,.24); }
+
+.controls { gap: .55rem; }
+.find, .sortw, .seg {
+  border-color: #e4e6ed;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(22,25,39,.025);
+}
+.find { min-height: 2.75rem; border-radius: 9px; }
+.find:focus-within { border-color: #b8bcf3; box-shadow: 0 0 0 3px rgba(91,97,214,.09); }
+.find input { height: 2.65rem; }
+.sortw { min-height: 2.75rem; border-radius: 9px; }
+.sortw select { height: 2.65rem; }
+.seg { height: 2.75rem; padding: 3px; border-radius: 9px; }
+.seg button { height: 2.25rem; min-height: 0; border-radius: 6px; }
+.seg button[aria-pressed="true"] { background: #eef0ff; color: #5359c7; box-shadow: none; }
+.chips { margin-top: .75rem; gap: .35rem; }
+.chip { min-height: 1.9rem; border-color: transparent; border-radius: 999px; background: transparent; color: #777c8c; }
+.chip:hover { background: #eceef4; }
+.chip[aria-pressed="true"] { background: #eef0ff; border-color: #eef0ff; color: #5056c5; }
+.chip .n { background: rgba(91,97,214,.08); }
+
+.sec { margin: 1.25rem 0 .65rem; color: #9296a3; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .85rem; }
+.card {
+  position: relative;
+  gap: .7rem;
+  min-height: 17.5rem;
+  border-color: #eaebf1;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.card:hover { transform: translateY(-2px); border-color: #dcdee8; box-shadow: var(--shadow-hover); }
+.ch { margin-bottom: -.05rem; }
+.tile { width: 2.45rem; height: 2.45rem; border: 1px solid rgba(91,97,214,.05); border-radius: 8px; }
+.tile[style] { background: hsl(var(--h) 62% 96%); color: hsl(var(--h) 58% 54%); }
+.ib { min-height: 2rem; color: #969aa7; }
+.ib:hover { background: #f3f4f8; }
+.ib[aria-pressed="true"] { color: #5b61d6; }
+.card h2 { margin-top: .15rem; font-size: 1rem; line-height: 1.35; letter-spacing: -.012em; }
+.text { min-height: 4.65em; color: #767b8b; font-size: .86rem; line-height: 1.65; }
+.more { margin-top: -.55rem; }
+.more button { min-height: 1.6rem; color: #5b61d6; text-decoration: none; }
+.notes { border-left: 2px solid #e0e2ed; padding-left: .6rem; }
+.ctag { border-radius: 999px; background: hsl(var(--h) 62% 96%); color: hsl(var(--h) 58% 48%); }
+.cf { margin-top: auto; border-top-color: #f0f1f5; }
+.date { color: #a0a3ae; }
+.cf button { min-height: 2rem; color: #777c8b; }
+.cf button:hover { color: #5b61d6; background: #f4f5fb; }
+.pop { border-color: #e4e6ed; box-shadow: 0 10px 28px rgba(22,25,39,.12); }
+dialog { border-radius: 16px; box-shadow: 0 24px 80px rgba(22,25,39,.18); }
+dialog h2 { font-weight: 650; letter-spacing: -.02em; }
+input, textarea { border-color: #e1e3ea; background: #fafbfc; }
+input:focus, textarea:focus { border-color: #b8bcf3; outline: 3px solid rgba(91,97,214,.08); }
+.dlg-acts button { min-height: 2.5rem; }
+
+html[data-theme="dark"] {
+  --bg: #12141b; --side: #171923; --top: #171923; --surface: #1b1d28;
+  --ink: #f2f3f7; --muted: #9c9faf; --rule: #2a2d39;
+  --accent: #7780e8; --on-accent: #fff; --hi: #9298f1; --tint: #292c4a;
+}
+html[data-theme="dark"] body { background: var(--bg); }
+html[data-theme="dark"] .side, html[data-theme="dark"] .top { background: rgba(23,25,35,.94); }
+html[data-theme="dark"] .nav:hover, html[data-theme="dark"] .chip:hover { background: #232631; }
+html[data-theme="dark"] .nav[aria-current="true"],
+html[data-theme="dark"] .chip[aria-pressed="true"],
+html[data-theme="dark"] .seg button[aria-pressed="true"] { background: #292d50; color: #aeb2f7; }
+html[data-theme="dark"] .find, html[data-theme="dark"] .sortw,
+html[data-theme="dark"] .seg, html[data-theme="dark"] .card {
+  background: var(--surface); border-color: var(--rule); box-shadow: none;
+}
+html[data-theme="dark"] .card:hover { border-color: #3b3f50; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+html[data-theme="dark"] .sfoot { background: #171923; }
+html[data-theme="dark"] .tile[style], html[data-theme="dark"] .ctag {
+  background: hsl(var(--h) 28% 24%); color: hsl(var(--h) 70% 78%);
+}
+html[data-theme="dark"] input, html[data-theme="dark"] textarea { background: #141620; border-color: var(--rule); }
+html[data-theme="dark"] button.status, html[data-theme="dark"] .pop {
+  background: var(--surface); border-color: var(--rule);
+}
+html[data-theme="dark"] .theme-toggle { background: var(--surface); border-color: var(--rule); color: var(--ink); }
+html[data-theme="dark"] .theme-toggle:hover { background: #232631; }
+html[data-theme="dark"] .sub { color: #9c9faf; }
+html[data-theme="dark"] .card h2 { color: #f2f3f7; }
+html[data-theme="dark"] .text { color: #a9adbb; }
+html[data-theme="dark"] .cf { border-top-color: #2a2d39; }
+html[data-theme="dark"] .notes { border-left-color: #3a3d4b; }
+html[data-theme="dark"] dialog { background: var(--side); }
+html[data-theme="dark"] .chip .n { background: rgba(174,178,247,.12); }
+html[data-theme="dark"] .more button { color: #aeb2f7; }
+html[data-theme="dark"] .cf button:hover { color: #aeb2f7; background: #25283a; }
+html[data-theme="dark"] .pop { box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+
+@media (max-width: 52rem) {
+  .theme-toggle { font-size: 0; padding-inline: .5rem; }
+}
+
+@media (max-width: 52rem) {
+  .app { grid-template-columns: 1fr; }
+  .app > div { min-width: 0; }
+  .top { position: sticky; top: 0; min-height: 3.75rem; padding: .55rem .8rem; gap: .25rem .35rem; }
+  .crumb { min-width: 0; flex-basis: 100%; }
+  .crumb > span:first-child, .crumb > span:nth-child(3) { display: none; }
+  main { max-width: none; padding: 1.1rem .8rem 3rem; }
+  .titlebar { margin-bottom: 1rem; }
+  h1 { font-size: 1.55rem; }
+  .sub { font-size: .82rem; }
+  .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .find { grid-column: 1 / -1; }
+  .sortw { min-width: 0; }
+  .seg { justify-self: end; }
+  .chips { overflow-x: auto; flex-wrap: nowrap; margin-inline: -.8rem; padding-inline: .8rem; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .card { min-height: 15.5rem; }
+  button.primary { min-height: 2.5rem; }
+  #syncBtn, #importBtn, #exportBtn { padding-inline: .45rem; }
+  #syncBtn { display: none; }
+  button.status { margin-left: auto; }
+}
+
+/* =========================================
+   PROMPT LIBRARY — MONOCHROME + LIME THEME
+   ========================================= */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0d0f0e;
+  --side: #101311;
+  --top: #101311;
+  --surface: #151916;
+
+  --ink: #f0f2ee;
+  --muted: #929a93;
+  --rule: #272d29;
+
+  --accent: #c6f36a;
+  --on-accent: #10130d;
+  --hi: #c6f36a;
+  --tint: #20291a;
+
+  --radius: 12px;
+
+  --shadow: none;
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, .2);
+}
+
+html,
+html[data-theme] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] {
+  --bg: #0d0f0e;
+  --side: #101311;
+  --top: #101311;
+  --surface: #151916;
+  --ink: #f0f2ee;
+  --muted: #929a93;
+  --rule: #272d29;
+  --accent: #c6f36a;
+  --on-accent: #10130d;
+  --hi: #c6f36a;
+  --tint: #20291a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+/* Sidebar */
+
+.side {
+  background: var(--side);
+  border-right: 1px solid var(--rule);
+  backdrop-filter: none;
+}
+
+.brand svg,
+.sec .sl svg {
+  color: var(--accent);
+}
+
+.bdot,
+.dot {
+  background: var(--accent);
+}
+
+.tagline,
+.label {
+  color: var(--muted);
+}
+
+.nav {
+  color: #a0a69f;
+  border-radius: 7px;
+}
+
+.nav:hover {
+  background: #1b201c;
+  color: var(--ink);
+}
+
+.nav[aria-current="true"] {
+  background: #20291a;
+  color: var(--accent);
+}
+
+.nav[aria-current="true"] .n {
+  color: var(--accent);
+  background: rgba(198, 243, 106, .08);
+}
+
+.sfoot {
+  background: var(--side);
+  border-top-color: var(--rule);
+}
+
+.av {
+  background: #20291a;
+  color: var(--accent);
+}
+
+/* Top navigation */
+
+.top {
+  background: var(--side);
+  border-bottom-color: var(--rule);
+  backdrop-filter: none;
+}
+
+.crumb b {
+  color: var(--ink);
+}
+
+.top > button {
+  color: var(--muted);
+}
+
+.top > button:hover {
+  color: var(--accent);
+}
+
+button.status,
+.theme-toggle {
+  background: #171c18;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+
+button.status[data-s="synced"]::before {
+  background: #a3d977;
+}
+
+button.status[data-s="failed"] {
+  color: #e58c82;
+}
+
+.theme-toggle:hover,
+button.status:hover {
+  background: #202720;
+}
+
+/* Main heading */
+
+h1 {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+.sub {
+  color: var(--muted);
+}
+
+/* Primary button */
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+button.primary:hover {
+  background: #d3fa85;
+  filter: none;
+  box-shadow: none;
+}
+
+/* Search and controls */
+
+.find,
+.sortw,
+.seg {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: none;
+}
+
+.find:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(198, 243, 106, .08);
+}
+
+.find input {
+  color: var(--ink);
+}
+
+input,
+textarea {
+  background: #111512;
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid rgba(198, 243, 106, .08);
+}
+
+.sortw select {
+  color: var(--ink);
+}
+
+.seg button[aria-pressed="true"] {
+  background: #252d22;
+  color: var(--accent);
+}
+
+/* Filter chips */
+
+.chip {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.chip:hover {
+  background: #1b211c;
+}
+
+.chip[aria-pressed="true"] {
+  background: #252d22;
+  border-color: #343e2b;
+  color: var(--accent);
+}
+
+.chip .n {
+  background: rgba(198, 243, 106, .09);
+  color: var(--accent);
+}
+
+/* Section headings */
+
+.sec {
+  color: var(--muted);
+}
+
+/* Prompt cards */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: none;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+.card:hover {
+  transform: none;
+  background: #171c18;
+  border-color: #3b463a;
+  box-shadow: none;
+}
+
+.card h2 {
+  color: var(--ink);
+  font-weight: 550;
+  letter-spacing: -.02em;
+}
+
+.text {
+  color: #a5ada5;
+  line-height: 1.7;
+}
+
+.tile {
+  background: #202720;
+  color: var(--accent);
+  border: 1px solid #303a30;
+}
+
+.ib {
+  color: #929a93;
+}
+
+.ib:hover {
+  background: #252c26;
+  color: var(--ink);
+}
+
+.ib[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.more button {
+  color: var(--accent);
+}
+
+.notes {
+  color: #929a93;
+  border-left-color: #424b3b;
+}
+
+/* Category tags */
+
+.ctag {
+  background: #252d22;
+  color: #c6e99b;
+  border: 1px solid #343e2b;
+  border-radius: 5px;
+}
+
+.cf {
+  border-top-color: var(--rule);
+}
+
+.date {
+  color: #777f78;
+}
+
+.cf button {
+  color: var(--muted);
+}
+
+.cf button:hover {
+  background: #252c26;
+  color: var(--accent);
+}
+
+.cf .danger,
+.ask {
+  color: #e58c82;
+}
+
+/* Dropdown */
+
+.pop {
+  background: #1a201b;
+  border-color: #343b34;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+}
+
+/* Dialogs */
+
+dialog {
+  background: #151916;
+  border: 1px solid #343b34;
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .4);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(3px);
+}
+
+dialog h2 {
+  color: var(--ink);
+}
+
+.dlg-acts button:not(.primary) {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+.dlg-acts button:not(.primary):hover {
+  background: #252c26;
+  color: var(--ink);
+}
+
+/* Empty state */
+
+.empty {
+  color: var(--muted);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(198, 243, 106, .25);
+  color: var(--ink);
+}
+
+/* Scrollbars */
+
+* {
+  scrollbar-color: #394139 transparent;
+  scrollbar-width: thin;
+}
+
+/* Mobile */
+
+@media (max-width: 52rem) {
+  .top {
+    background: rgba(16, 19, 17, .96);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .card {
+    min-height: auto;
+  }
+
+  .card:hover {
+    background: var(--surface);
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Keep earlier dark-mode rules and generated category colors in the new palette. */
+html[data-theme="dark"] .side,
+html[data-theme="dark"] .top,
+html[data-theme="dark"] .sfoot {
+  background: var(--side);
+}
+
+html[data-theme="dark"] .nav:hover,
+html[data-theme="dark"] .chip:hover {
+  background: #1b201c;
+}
+
+html[data-theme="dark"] .nav[aria-current="true"],
+html[data-theme="dark"] .chip[aria-pressed="true"],
+html[data-theme="dark"] .seg button[aria-pressed="true"] {
+  background: #252d22;
+  color: var(--accent);
+}
+
+html[data-theme="dark"] .card:hover {
+  border-color: #3b463a;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .tile[style],
+html[data-theme="dark"] .ctag {
+  background: #252d22;
+  color: #c6e99b;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea {
+  background: #111512;
+  border-color: var(--rule);
+}
+
+html[data-theme="dark"] button.status,
+html[data-theme="dark"] .pop {
+  background: #171c18;
+  border-color: #343b34;
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: #171c18;
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .theme-toggle:hover {
+  background: #202720;
+}
+
+html[data-theme="dark"] .sub,
+html[data-theme="dark"] .text,
+html[data-theme="dark"] .notes {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .card h2,
+html[data-theme="dark"] dialog h2 {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .cf {
+  border-top-color: var(--rule);
+}
+
+html[data-theme="dark"] .notes {
+  border-left-color: #424b3b;
+}
+
+html[data-theme="dark"] dialog {
+  background: #151916;
+}
+
+html[data-theme="dark"] .chip .n {
+  background: rgba(198, 243, 106, .09);
+}
+
+html[data-theme="dark"] .more button,
+html[data-theme="dark"] .ib[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+html[data-theme="dark"] .cf button:hover {
+  color: var(--accent);
+  background: #252c26;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg><span>prompts</span><i class="bdot"></i></div>
+    <p class="tagline">A little space for big ideas.</p>
+    <p class="label">Workspace</p>
+    <nav aria-label="Library">
+      <button class="nav" id="navAll" type="button" data-ico="grid"><span class="nm">All prompts</span><span class="n"></span></button>
+      <button class="nav" id="navPinned" type="button" data-ico="pin"><span class="nm">Pinned prompts</span><span class="n"></span></button>
+    </nav>
+    <p class="label">Collections</p>
+    <nav id="collections" aria-label="Collections"></nav>
+    <div class="sfoot">
+      <p class="saved"><i class="bdot"></i>Saved on this device</p>
+      <div class="who"><span class="av" aria-hidden="true">P</span>Personal workspace</div>
+    </div>
+  </aside>
+
+  <div>
+    <div class="top">
+      <div class="crumb"><span data-ico="folder"></span><span>Workspace</span><span data-ico="chevR"></span><b id="crumb">All prompts</b></div>
+      <button class="status" id="status" type="button"></button>
+      <button class="theme-toggle" id="themeBtn" type="button" aria-pressed="false"></button>
+      <button id="syncBtn" type="button" data-ico="cloud">Sync</button>
+      <button id="importBtn" type="button" data-ico="upload">Import</button>
+      <button id="exportBtn" type="button" data-ico="download">Export</button>
+    </div>
+    <main>
+      <div class="titlebar">
+        <div><h1>Your prompt library</h1><p class="sub">Good prompts. Better possibilities.</p></div>
+        <button class="primary" id="newBtn" type="button" data-ico="plus">New prompt</button>
+      </div>
+      <div class="controls">
+        <div class="find" data-ico="search">
+          <label class="vh" for="search">Search prompts</label>
+          <input id="search" type="search" placeholder="Search your prompts..." autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <div class="sortw" data-ico="sort">
+          <label class="vh" for="sort">Sort by</label>
+          <select id="sort">
+            <option value="updated">Recently updated</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A to Z</option>
+          </select>
+        </div>
+        <div class="seg" role="group" aria-label="Layout">
+          <button id="vGrid" type="button" aria-label="Grid" data-ico="grid"></button>
+          <button id="vList" type="button" aria-label="List" data-ico="list"></button>
+        </div>
+      </div>
+      <div class="chips" id="tagBar" role="group" aria-label="Filter by tag"></div>
+      <p id="note" role="status" aria-live="polite"></p>
+      <div id="list"></div>
+      <input class="vh" id="importFile" type="file" accept="application/json,.json" tabindex="-1" aria-label="Import JSON file">
+    </main>
+  </div>
+</div>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <form id="edForm">
+    <h2 id="edTitle">New prompt</h2>
+    <label for="fTitle">Title</label>
+    <input id="fTitle" name="title" required maxlength="120" autocomplete="off">
+    <label for="fText">Prompt</label>
+    <textarea id="fText" name="text" rows="9" required></textarea>
+    <label for="fTags">Tags</label>
+    <input id="fTags" name="tags" placeholder="writing, code review" autocomplete="off">
+    <p class="hint">Separate tags with commas.</p>
+    <label for="fNotes">Notes (optional)</label>
+    <textarea id="fNotes" name="notes" rows="3"></textarea>
+    <div class="dlg-acts">
+      <button class="primary" type="submit">Save</button>
+      <button type="button" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="syncDlg" aria-labelledby="syTitle">
+  <form id="syForm">
+    <h2 id="syTitle">Sync with GitHub Gist</h2>
+    <label for="sToken">Personal access token</label>
+    <input id="sToken" type="password" autocomplete="off" spellcheck="false">
+    <p class="hint">Needs the gist scope only. Stored in this browser's localStorage, nowhere else.</p>
+    <label for="sGist">Gist ID (optional)</label>
+    <input id="sGist" autocomplete="off" spellcheck="false">
+    <p class="hint">Leave empty to create a private Gist on first sync.</p>
+    <p id="syMsg" class="hint" role="status"></p>
+    <div class="dlg-acts">
+      <button class="primary" type="submit">Save and sync</button>
+      <button type="button" id="disconnect">Disconnect</button>
+      <button type="button" data-close>Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+const LS_DATA = "promptIndex.data";
+const LS_SYNC = "promptIndex.sync";
+const LS_UI = "promptIndex.ui";
+const LS_THEME = "promptIndex.theme";
+const GIST_FILE = "prompts.json";
+const TOMBSTONE_MS = 30 * 24 * 3600 * 1000; // keep deletions 30 days so they can propagate
+const $ = (id) => document.getElementById(id);
+
+let prompts = [];                 // includes tombstones ({deleted:true}); never rendered
+let sync = { token: "", gistId: "" };
+let query = "", tagFilter = "", editingId = null, confirmId = null;
+const expanded = new Set();
+let view = "all"; // "all" or "pinned"
+const ui = Object.assign({ sort: "updated", layout: "grid" }, readLS(LS_UI, {}));
+const SORTS = {
+  updated: (a, b) => b.updatedAt - a.updatedAt,
+  oldest: (a, b) => a.updatedAt - b.updatedAt,
+  title: (a, b) => a.title.localeCompare(b.title),
+};
+
+/* ---------- storage ---------- */
+function readLS(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch { return fallback; }
+}
+function writeLS(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { setNote("Could not write to browser storage. Export a backup.", true); }
+}
+let themePreference = readLS(LS_THEME, null);
+if (themePreference !== "light" && themePreference !== "dark") themePreference = null;
+let currentTheme = themePreference || "dark";
+
+/* ---------- data helpers ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// Coerce anything into a well-formed prompt (fixed key order keeps comparisons stable).
+function norm(p) {
+  return {
+    id: String(p.id || uid()),
+    title: String(p.title || ""),
+    text: String(p.text || ""),
+    tags: Array.isArray(p.tags) ? p.tags.map(String) : [],
+    notes: String(p.notes || ""),
+    pinned: !!p.pinned,
+    deleted: !!p.deleted,
+    updatedAt: Number(p.updatedAt) || Date.now(),
+  };
+}
+const parseTags = (s) => [...new Set(String(s).split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))];
+
+// Merge by id; the newest updatedAt wins, ties keep the local copy.
+function merge(local, remote) {
+  const map = new Map(local.map((p) => [p.id, p]));
+  for (const r of remote) {
+    const l = map.get(r.id);
+    if (!l || r.updatedAt > l.updatedAt) map.set(r.id, r);
+  }
+  const cutoff = Date.now() - TOMBSTONE_MS;
+  return [...map.values()].filter((p) => !(p.deleted && p.updatedAt < cutoff));
+}
+const signature = (list) => JSON.stringify([...list].sort((a, b) => (a.id < b.id ? -1 : 1)));
+
+function parseList(raw) {
+  const data = JSON.parse(raw);
+  const list = Array.isArray(data) ? data : data.prompts;
+  if (!Array.isArray(list)) throw new Error("No prompts array");
+  return list.filter((p) => p && typeof p.title === "string" && typeof p.text === "string").map(norm);
+}
+
+// Apply a change, persist locally, re-render, and queue a cloud save.
+function mutate(fn) {
+  fn();
+  writeLS(LS_DATA, prompts);
+  render();
+  scheduleSync();
+}
+const find = (id) => prompts.find((p) => p.id === id);
+
+/* ---------- DOM helper (text goes in via append, never innerHTML) ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+function setNote(msg, isErr) {
+  const n = $("note");
+  n.textContent = msg || "";
+  n.className = isErr ? "err" : "";
+}
+
+/* ---------- rendering ---------- */
+const ICONS = { // 24px stroke icons
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  list: "M4 6h16M4 12h16M4 18h16",
+  pin: "M12 16v5M8 3h8l-1.5 6L18 13H6l3.5-4L8 3z",
+  copy: "M9 9h11v11H9zM5 15V4h11",
+  edit: "M4 20h4L19 9l-4-4L4 16v4z",
+  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  download: "M12 4v12M7 11l5 5 5-5M4 20h16",
+  cloud: "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 10a4 4 0 0 1 0 8H7z",
+  folder: "M3 6h6l2 2h10v11H3z",
+  chevR: "M9 6l6 6-6 6",
+  chev: "M6 9l6 6 6-6",
+  plus: "M12 5v14M5 12h14",
+  sort: "M4 7h10M4 12h7M4 17h4M17 5v14M14 16l3 3 3-3",
+  dots: "M5 12h.01M12 12h.01M19 12h.01",
+  quill: "M20 4c-7 0-12 4-13 11l-2 5 5-2c7-1 10-6 10-14zM9 15l6-6",
+  code: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14",
+  megaphone: "M4 10v4h3l8 4V6L7 10H4zM18 9a4 4 0 0 1 0 6",
+  book: "M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v14h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4V5zM12 6v14",
+  check: "M4 4h16v16H4zM8 12l3 3 5-6",
+  bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z",
+  doc: "M6 3h8l4 4v14H6zM14 3v4h4",
+  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z",
+  sun: "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M5.64 18.36l1.42-1.42M16.94 7.06l1.42-1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+};
+function ico(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+function applyTheme(theme) {
+  currentTheme = theme;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = "dark";
+  const dark = theme === "dark";
+  const button = $("themeBtn");
+  button.setAttribute("aria-pressed", String(dark));
+  button.setAttribute("aria-label", "Switch to " + (dark ? "light" : "dark") + " mode");
+  button.title = "Switch to " + (dark ? "light" : "dark") + " mode";
+  button.replaceChildren(ico(dark ? "sun" : "moon"), dark ? "Light mode" : "Dark mode");
+  document.querySelector('meta[name="theme-color"]').content = "#0d0f0e";
+}
+// Known collections get fixed colors and icons; any other tag gets a stable hashed hue.
+const HUES = { writing: 42, development: 205, marketing: 15, learning: 285, productivity: 165, creativity: 330 };
+const CAT_ICON = { writing: "quill", development: "code", marketing: "megaphone", learning: "book", productivity: "check", creativity: "bulb" };
+const hue = (t) => HUES[t] ?? [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+const dot = (t) => h("i", { class: "dot", style: "--h:" + hue(t) });
+const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const plural = (n) => n + (n === 1 ? " prompt" : " prompts");
+
+// Example prompts, created once on first run. Fixed old timestamps so edits and deletions on any device win a sync.
+const EXAMPLES = [
+  ["Turn rough ideas into clear writing", "Act as an experienced editor. Turn the following rough notes into clear, compelling writing. Keep my original voice, remove unnecessary words, and tighten the structure. Return the edited version, then a short list of what you changed.\n\nNotes:\n[paste notes here]", ["writing", "productivity"], true],
+  ["A second pair of eyes for your code", "You are a senior software engineer reviewing my code. Look for bugs, edge cases, performance issues, and opportunities to improve readability. Explain each issue briefly, then show a corrected snippet.\n\nCode:\n[paste code here]", ["development"], true],
+  ["Write a launch email people actually read", "Write a launch email for [product]. Audience: [who they are]. Lead with the one problem it solves, keep it under 150 words, and end with a single clear call to action. Give me three subject line options.", ["marketing", "writing"], false],
+  ["Ad angles from one feature", "Take this product feature: [feature]. Give me 8 different ad angles, each with a headline under 8 words and a one-sentence hook. Mix emotional, practical, and surprising angles.", ["marketing", "creativity"], false],
+  ["Explain it like I'm new to it", "Explain [topic] to someone who has never studied it. Start with a plain-language summary, then build up with one everyday analogy and one worked example. Finish with three questions I can use to test myself.", ["learning"], false],
+  ["Turn a brain dump into a plan", "Here is everything on my mind: [brain dump]. Sort it into what to do today, this week, and later. Flag anything that depends on something else, and suggest the single next action.", ["productivity"], false],
+];
+const makeExamples = () => EXAMPLES.map(([title, text, tags, pinned], i) =>
+  norm({ id: "example-" + (i + 1), title, text, tags, pinned, updatedAt: Date.UTC(2026, 11, 6 - i) }));
+
+function render() {
+  const live = prompts.filter((p) => !p.deleted);
+  const pinnedCount = live.filter((p) => p.pinned).length;
+  const counts = {};
+  live.forEach((p) => p.tags.forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
+  const tags = Object.keys(counts).sort();
+  if (tagFilter && !counts[tagFilter]) tagFilter = "";
+  if (view === "pinned" && !pinnedCount) view = "all";
+
+  // Sidebar, breadcrumb, chips and toolbar state
+  const onAll = view === "all" && !tagFilter;
+  const pick = (t) => { tagFilter = tagFilter === t ? "" : t; view = "all"; render(); };
+  $("navAll").setAttribute("aria-current", String(onAll));
+  $("navPinned").setAttribute("aria-current", String(view === "pinned"));
+  $("navAll").querySelector(".n").textContent = live.length;
+  $("navPinned").querySelector(".n").textContent = pinnedCount;
+  $("crumb").textContent = tagFilter ? "#" + tagFilter : view === "pinned" ? "Pinned prompts" : "All prompts";
+  $("collections").replaceChildren(...(tags.length
+    ? tags.map((t) => h("button", { class: "nav", type: "button", "aria-current": String(t === tagFilter), onclick: () => pick(t) },
+        dot(t), h("span", { class: "nm" }, t[0].toUpperCase() + t.slice(1)), h("span", { class: "n" }, counts[t])))
+    : [h("p", { class: "hint" }, "No tags yet.")]));
+  $("tagBar").replaceChildren(
+    h("button", { class: "chip", type: "button", "aria-pressed": String(onAll), onclick: () => { tagFilter = ""; view = "all"; render(); } },
+      "All prompts", h("span", { class: "n" }, live.length)),
+    ...tags.map((t) => h("button", { class: "chip", type: "button", "aria-pressed": String(t === tagFilter), onclick: () => pick(t) },
+      t[0].toUpperCase() + t.slice(1), h("span", { class: "n" }, counts[t]))));
+  $("sort").value = ui.sort;
+  $("vGrid").setAttribute("aria-pressed", String(ui.layout === "grid"));
+  $("vList").setAttribute("aria-pressed", String(ui.layout === "list"));
+
+  // Filter and sort
+  const q = query.trim().toLowerCase();
+  const shown = (view === "pinned" ? live.filter((p) => p.pinned) : live)
+    .filter((p) => !tagFilter || p.tags.includes(tagFilter))
+    .filter((p) => !q || [p.title, p.text, p.tags.join(" ")].some((x) => x.toLowerCase().includes(q)))
+    .sort(SORTS[ui.sort]);
+
+  const list = $("list");
+  if (!shown.length) {
+    list.replaceChildren(h("div", { class: "empty" }, live.length
+      ? ["Nothing matches. ", h("button", { class: "link", type: "button", onclick: clearFilters }, "Clear filters")]
+      : "No prompts yet. Press n to add one."));
+    return;
+  }
+  // Pinned prompts are grouped above the rest
+  const groups = [["Pinned prompts", "pin", shown.filter((p) => p.pinned)],
+    [pinnedCount ? "Other prompts" : "All prompts", "grid", shown.filter((p) => !p.pinned)]].filter(([, , l]) => l.length);
+  list.replaceChildren(...groups.map(([label, icon, items]) => h("section", {},
+    h("div", { class: "sec" }, h("span", { class: "sl" }, ico(icon), label), h("span", {}, plural(items.length))),
+    h("div", { class: "cards " + ui.layout }, items.map((p) => card(p))))));
+
+  // Hide "expand" where the text already fits
+  list.querySelectorAll(".text.clamp").forEach((el) => {
+    if (el.scrollHeight <= el.clientHeight + 1) el.nextElementSibling.hidden = true;
+  });
+  const focus = list.querySelector("[data-focus]");
+  if (focus) focus.focus();
+}
+
+function card(p) {
+  const open = expanded.has(p.id);
+  const touch = (patch) => mutate(() => Object.assign(p, patch, { updatedAt: Date.now() }));
+  const first = p.tags[0];
+  const footer = confirmId === p.id
+    ? [h("span", { class: "ask" }, "Delete this prompt?"),
+       h("div", {},
+         h("button", { class: "danger", type: "button", onclick: () => { confirmId = null; touch({ deleted: true, text: "", notes: "" }); } }, "Delete"),
+         h("button", { type: "button", "data-focus": true, onclick: () => { confirmId = null; render(); } }, "Cancel"))]
+    : [h("span", { class: "date" }, fmtDate(p.updatedAt)),
+       h("button", { type: "button", onclick: (e) => copy(p, e.currentTarget) }, ico("copy"), "Copy")];
+
+  return h("article", { class: "card" },
+    h("div", { class: "ch" },
+      h("span", { class: "tile", style: first ? "--h:" + hue(first) : null, "aria-hidden": "true" }, ico(CAT_ICON[first] || "doc")),
+      h("span", { class: "sp" }),
+      h("button", { class: "ib", type: "button", "aria-pressed": String(p.pinned), "aria-label": p.pinned ? "Unpin" : "Pin", title: p.pinned ? "Unpin" : "Pin",
+        onclick: () => touch({ pinned: !p.pinned }) }, ico("pin")),
+      h("details", { class: "menu" },
+        h("summary", { class: "ib", "aria-label": "More actions", title: "More" }, ico("dots")),
+        h("div", { class: "pop" },
+          h("button", { type: "button", onclick: (e) => { e.currentTarget.closest("details").open = false; openEditor(p.id); } }, ico("edit"), "Edit"),
+          h("button", { type: "button", onclick: () => { confirmId = p.id; render(); } }, ico("trash"), "Delete")))),
+    h("h2", {}, p.title),
+    h("div", { class: "text" + (open ? "" : " clamp") }, p.text),
+    h("div", { class: "more" }, h("button", { class: "link", type: "button",
+      onclick: () => { open ? expanded.delete(p.id) : expanded.add(p.id); render(); } }, open ? "collapse" : "expand")),
+    p.notes ? h("p", { class: "notes" }, p.notes) : null,
+    p.tags.length ? h("div", { class: "ctags" }, p.tags.map((t) => h("span", { class: "ctag", style: "--h:" + hue(t) }, t))) : null,
+    h("div", { class: "cf" }, footer));
+}
+
+function clearFilters() { query = ""; tagFilter = ""; view = "all"; $("search").value = ""; render(); }
+
+async function copy(p, btn) {
+  const keep = [...btn.childNodes];
+  let label = "Copied";
+  try { await navigator.clipboard.writeText(p.text); } catch { label = "Failed"; }
+  btn.replaceChildren(label);
+  setTimeout(() => btn.replaceChildren(...keep), 1200);
+}
+
+/* ---------- editor dialog ---------- */
+function openEditor(id) {
+  editingId = id || null;
+  const p = id ? find(id) : null;
+  $("edTitle").textContent = p ? "Edit prompt" : "New prompt";
+  $("fTitle").value = p ? p.title : "";
+  $("fText").value = p ? p.text : "";
+  $("fTags").value = p ? p.tags.join(", ") : "";
+  $("fNotes").value = p ? p.notes : "";
+  $("editor").showModal();
+  $("fTitle").focus();
+}
+$("edForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const data = {
+    title: $("fTitle").value.trim(), text: $("fText").value.replace(/\s+$/, ""),
+    tags: parseTags($("fTags").value), notes: $("fNotes").value.trim(),
+  };
+  mutate(() => {
+    if (editingId) Object.assign(find(editingId), data, { updatedAt: Date.now() });
+    else prompts.push(norm({ ...data, id: uid(), updatedAt: Date.now() }));
+  });
+  $("editor").close();
+});
+
+/* ---------- export / import ---------- */
+$("exportBtn").addEventListener("click", () => {
+  const body = JSON.stringify({ version: 1, prompts: prompts.filter((p) => !p.deleted) }, null, 2);
+  const a = h("a", { href: URL.createObjectURL(new Blob([body], { type: "application/json" })),
+    download: "prompts-" + new Date().toISOString().slice(0, 10) + ".json" });
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setNote("Exported " + prompts.filter((p) => !p.deleted).length + " prompts.");
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const incoming = parseList(await file.text());
+    mutate(() => { prompts = merge(prompts, incoming); });
+    setNote("Imported " + incoming.length + " prompts. Newer copies were kept on conflict.");
+  } catch {
+    setNote("Import failed. The file is not a valid prompt export.", true);
+  }
+});
+
+/* ---------- GitHub Gist sync ---------- */
+let syncTimer = null, syncing = false, syncAgain = false;
+
+function setStatus(state) {
+  const labels = { synced: "Synced", saving: "Saving...", offline: "Offline", failed: "Sync failed. Retry", local: "Local only" };
+  const b = $("status");
+  b.textContent = labels[state];
+  b.dataset.s = state;
+}
+
+// Thin wrapper over fetch that turns failures into {kind, msg}.
+async function gh(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch("https://api.github.com" + path, {
+      ...opts,
+      headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + sync.token,
+        ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    });
+  } catch { throw { kind: "network", msg: "No network connection." }; }
+  if (res.ok) return res.json();
+
+  let msg = "GitHub returned status " + res.status + ".";
+  if (res.status === 401) msg = "Invalid token. Check it and that it has the gist scope.";
+  else if (res.status === 404) msg = "Gist not found. Check the Gist ID and that your token owns it.";
+  else if (res.status === 403 || res.status === 429) {
+    if (res.headers.get("x-ratelimit-remaining") === "0") {
+      const reset = Number(res.headers.get("x-ratelimit-reset"));
+      msg = "Rate limit reached." + (reset ? " Resets at " + new Date(reset * 1000).toLocaleTimeString() + "." : "");
+    } else msg = "Access denied. The token needs the gist scope.";
+  }
+  throw { kind: "http", msg };
+}
+
+function scheduleSync() {
+  if (!sync.token) return;
+  setStatus("saving");
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(runSync, 1500);
+}
+
+// Pull, merge by newest updatedAt, push only if the Gist differs.
+async function runSync() {
+  if (!sync.token) return;
+  if (syncing) { syncAgain = true; return; }
+  if (!navigator.onLine) { setStatus("offline"); return; }
+  syncing = true;
+  setStatus("saving");
+  try {
+    let remote = [];
+    if (sync.gistId) {
+      const gist = await gh("/gists/" + encodeURIComponent(sync.gistId));
+      const f = gist.files && gist.files[GIST_FILE];
+      if (f) {
+        // Large files come back truncated; fetch the raw copy instead.
+        const raw = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+        try { remote = parseList(raw); }
+        catch { throw { kind: "http", msg: GIST_FILE + " in the Gist is not valid JSON. Fix or replace it." }; }
+      }
+    }
+    prompts = merge(prompts, remote);
+    writeLS(LS_DATA, prompts);
+    render();
+
+    if (!sync.gistId || signature(prompts) !== signature(remote)) {
+      const files = { [GIST_FILE]: { content: JSON.stringify({ version: 1, prompts }, null, 2) } };
+      if (sync.gistId) await gh("/gists/" + encodeURIComponent(sync.gistId), { method: "PATCH", body: JSON.stringify({ files }) });
+      else {
+        const made = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "Prompt index", public: false, files }) });
+        sync.gistId = made.id;
+        writeLS(LS_SYNC, sync);
+        $("sGist").value = sync.gistId;
+      }
+    }
+    setStatus("synced");
+    setNote("");
+    $("syMsg").textContent = "Synced.";
+  } catch (err) {
+    if (err.kind === "network") setStatus("offline");
+    else setStatus("failed");
+    setNote(err.msg || "Sync failed.", err.kind !== "network");
+    $("syMsg").textContent = err.msg || "Sync failed.";
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; runSync(); }
+  }
+}
+
+$("status").addEventListener("click", () => (sync.token ? runSync() : openSync()));
+function openSync() {
+  $("sToken").value = sync.token;
+  $("sGist").value = sync.gistId;
+  $("syMsg").textContent = "";
+  $("syncDlg").showModal();
+  $("sToken").focus();
+}
+$("syncBtn").addEventListener("click", openSync);
+$("syForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  sync = { token: $("sToken").value.trim(), gistId: $("sGist").value.trim() };
+  writeLS(LS_SYNC, sync);
+  if (!sync.token) { setStatus("local"); $("syMsg").textContent = "Enter a token to sync."; return; }
+  $("syMsg").textContent = "Syncing...";
+  runSync();
+});
+$("disconnect").addEventListener("click", () => {
+  clearTimeout(syncTimer);
+  sync.token = ""; // the Gist ID stays so you can reconnect later
+  writeLS(LS_SYNC, sync);
+  $("sToken").value = "";
+  setStatus("local");
+  setNote("");
+  $("syMsg").textContent = "Token removed from this browser.";
+});
+window.addEventListener("online", () => sync.token && runSync());
+window.addEventListener("offline", () => sync.token && setStatus("offline"));
+
+/* ---------- shortcuts and wiring ---------- */
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+$("newBtn").addEventListener("click", () => openEditor());
+$("search").addEventListener("input", (e) => { query = e.target.value; render(); });
+$("search").addEventListener("keydown", (e) => { if (e.key === "Escape") { clearFilters(); e.target.blur(); } });
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector("dialog[open]")) return; // Esc closes dialogs natively
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if (e.key === "/") { e.preventDefault(); $("search").focus(); }
+  else if (e.key === "n") { e.preventDefault(); openEditor(); }
+});
+
+/* ---------- toolbar wiring ---------- */
+document.querySelectorAll("[data-ico]").forEach((el) => el.prepend(ico(el.dataset.ico)));
+$("sort").after(ico("chev"));
+applyTheme(currentTheme);
+$("themeBtn").addEventListener("click", () => {
+  themePreference = currentTheme === "dark" ? "light" : "dark";
+  writeLS(LS_THEME, themePreference);
+  applyTheme(themePreference);
+});
+const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+colorScheme.addEventListener("change", (e) => {
+  if (!themePreference) applyTheme(e.matches ? "dark" : "light");
+});
+// Close an open card menu when clicking elsewhere
+document.addEventListener("click", (e) => document.querySelectorAll("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+$("navAll").addEventListener("click", () => { view = "all"; tagFilter = ""; render(); });
+$("navPinned").addEventListener("click", () => { view = "pinned"; tagFilter = ""; render(); });
+$("sort").addEventListener("change", (e) => { ui.sort = e.target.value; writeLS(LS_UI, ui); render(); });
+for (const [id, layout] of [["vGrid", "grid"], ["vList", "list"]]) {
+  $(id).addEventListener("click", () => { ui.layout = layout; writeLS(LS_UI, ui); render(); });
+}
+
+/* ---------- start ---------- */
+const saved = readLS(LS_DATA, null);
+prompts = (saved || makeExamples()).map(norm); // first run: start with example prompts
+if (!saved) writeLS(LS_DATA, prompts);
+sync = Object.assign(sync, readLS(LS_SYNC, {}));
+setStatus(sync.token ? "saving" : "local");
+render();
+if (sync.token) runSync(); // load from the Gist on startup; local data shows meanwhile
+</script>
+</body>
+</html>
