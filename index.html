@@ -1114,18 +1114,6 @@ const dot = (t) => h("i", { class: "dot", style: "--h:" + hue(t) });
 const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const plural = (n) => n + (n === 1 ? " prompt" : " prompts");
 
-// Example prompts, created once on first run. Fixed old timestamps so edits and deletions on any device win a sync.
-const EXAMPLES = [
-  ["Turn rough ideas into clear writing", "Act as an experienced editor. Turn the following rough notes into clear, compelling writing. Keep my original voice, remove unnecessary words, and tighten the structure. Return the edited version, then a short list of what you changed.\n\nNotes:\n[paste notes here]", ["writing", "productivity"], true],
-  ["A second pair of eyes for your code", "You are a senior software engineer reviewing my code. Look for bugs, edge cases, performance issues, and opportunities to improve readability. Explain each issue briefly, then show a corrected snippet.\n\nCode:\n[paste code here]", ["development"], true],
-  ["Write a launch email people actually read", "Write a launch email for [product]. Audience: [who they are]. Lead with the one problem it solves, keep it under 150 words, and end with a single clear call to action. Give me three subject line options.", ["marketing", "writing"], false],
-  ["Ad angles from one feature", "Take this product feature: [feature]. Give me 8 different ad angles, each with a headline under 8 words and a one-sentence hook. Mix emotional, practical, and surprising angles.", ["marketing", "creativity"], false],
-  ["Explain it like I'm new to it", "Explain [topic] to someone who has never studied it. Start with a plain-language summary, then build up with one everyday analogy and one worked example. Finish with three questions I can use to test myself.", ["learning"], false],
-  ["Turn a brain dump into a plan", "Here is everything on my mind: [brain dump]. Sort it into what to do today, this week, and later. Flag anything that depends on something else, and suggest the single next action.", ["productivity"], false],
-];
-const makeExamples = () => EXAMPLES.map(([title, text, tags, pinned], i) =>
-  norm({ id: "example-" + (i + 1), title, text, tags, pinned, updatedAt: Date.UTC(2026, 11, 6 - i) }));
-
 function render() {
   const live = prompts.filter((p) => !p.deleted);
   const pinnedCount = live.filter((p) => p.pinned).length;
@@ -1429,7 +1417,7 @@ for (const [id, layout] of [["vGrid", "grid"], ["vList", "list"]]) {
 
 /* ---------- start ---------- */
 const saved = readLS(LS_DATA, null);
-prompts = (saved || makeExamples()).map(norm); // first run: start with example prompts
+prompts = (saved || []).map(norm);
 if (!saved) writeLS(LS_DATA, prompts);
 sync = Object.assign(sync, readLS(LS_SYNC, {}));
 setStatus(sync.token ? "saving" : "local");
